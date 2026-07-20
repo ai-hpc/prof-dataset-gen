@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+*.jsonl
+traces/
+output/
+logs/
+*.nsys-rep
+*.sqlite
+*.ncu-rep
+.DS_Store

@@ -1,0 +1,33 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "prof-dataset-gen"
+version = "0.1.0"
+description = "Autonomous nsys profiling dataset generator for Qwythos fine-tuning (CUDA-L1 + KernelBench)"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{ name = "ai-hpc" }]
+keywords = ["nsys", "cuda", "profiling", "dataset", "qwythos", "cuda-l1", "kernelbench", "tool-calling"]
+dependencies = [
+    "httpx>=0.27.0",
+    "pydantic>=2.9.0",
+    "pydantic-settings>=2.6.0",
+    "ddgs>=9.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.24.0",
+    "ruff>=0.8.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["spark_agent"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
