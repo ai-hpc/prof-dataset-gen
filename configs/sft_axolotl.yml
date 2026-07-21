@@ -1,6 +1,5 @@
 # QLoRA SFT: Qwythos-9B on cuda-nsys-training (RTX 5090)
-# Docs: docs/TRAINING.md
-# Tuned after 16k OOM: seq 8192, no mid-train eval, smaller LoRA
+# After OOM at 16k and 8k: seq 4096 + 8-bit Adam + LoRA r=16
 
 base_model: empero-ai/Qwythos-9B-Claude-Mythos-5-1M
 model_type: AutoModelForCausalLM
@@ -9,8 +8,8 @@ trust_remote_code: true
 
 load_in_4bit: true
 adapter: qlora
-lora_r: 32
-lora_alpha: 64
+lora_r: 16
+lora_alpha: 32
 lora_dropout: 0.05
 lora_target_linear: true
 
@@ -36,19 +35,18 @@ datasets:
       - assistant
     train_on_eos: turn
 
-# No test_datasets — initial eval OOM'd at long seq on 32GB
-dataset_prepared_path: data/axolotl/prepared_sft_v3
+dataset_prepared_path: data/axolotl/prepared_sft_v4
 val_set_size: 0.0
 
-sequence_len: 8192
+sequence_len: 4096
 sample_packing: false
 eval_sample_packing: false
 pad_to_sequence_len: false
 
 micro_batch_size: 1
-gradient_accumulation_steps: 8
+gradient_accumulation_steps: 16
 num_epochs: 2
-optimizer: adamw_torch_fused
+optimizer: adamw_bnb_8bit
 lr_scheduler: cosine
 learning_rate: 0.0001
 warmup_ratio: 0.03

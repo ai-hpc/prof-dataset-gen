@@ -49,15 +49,15 @@ def convert_messages(messages: list[dict], *, keep_tool_role: bool = True) -> li
                     parts.append(p)
             content = "\n".join(parts)
         content = str(content)
-        # Truncate huge tool dumps — nsys traces blow past 4k–16k context
-        if role == "tool" and len(content) > 4000:
-            content = content[:4000] + "\n...[truncated]"
-        if role == "assistant" and len(content) > 8000:
-            content = content[:8000] + "\n...[truncated]"
-        if role == "user" and len(content) > 6000:
-            content = content[:6000] + "\n...[truncated]"
-        if role == "system" and len(content) > 3000:
-            content = content[:3000] + "\n...[truncated]"
+        # Aggressive caps so most episodes fit in 4k–8k on 32GB
+        if role == "tool" and len(content) > 2000:
+            content = content[:2000] + "\n...[truncated]"
+        if role == "assistant" and len(content) > 3500:
+            content = content[:3500] + "\n...[truncated]"
+        if role == "user" and len(content) > 2500:
+            content = content[:2500] + "\n...[truncated]"
+        if role == "system" and len(content) > 2000:
+            content = content[:2000] + "\n...[truncated]"
         if role == "tool" and not keep_tool_role:
             content = f"<tool_response>\n{content}\n</tool_response>"
             role = "user"
@@ -113,7 +113,7 @@ def main() -> None:
                 if not keep(r):
                     continue
                 msgs = convert_messages(r.get("messages") or [], keep_tool_role=keep_tool)
-                msgs = cap_turns(msgs, max_msgs=16)
+                msgs = cap_turns(msgs, max_msgs=12)
                 if len(msgs) < 2:
                     continue
                 if not any(m["role"] == "assistant" for m in msgs):
