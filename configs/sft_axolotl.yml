@@ -13,7 +13,6 @@ lora_alpha: 128
 lora_dropout: 0.05
 lora_target_linear: true
 
-# Prefer tokenizer chat template (Qwen3.5 / Qwythos)
 chat_template: tokenizer_default
 
 datasets:
@@ -30,6 +29,8 @@ datasets:
         - user
       assistant:
         - assistant
+      tool:
+        - tool
     roles_to_train:
       - assistant
     train_on_eos: turn
@@ -42,14 +43,23 @@ test_datasets:
     message_property_mappings:
       role: role
       content: content
+    roles:
+      system:
+        - system
+      user:
+        - user
+      assistant:
+        - assistant
+      tool:
+        - tool
     roles_to_train:
       - assistant
 
-dataset_prepared_path: data/axolotl/prepared_sft
+dataset_prepared_path: data/axolotl/prepared_sft_v2
 val_set_size: 0.0
 
 sequence_len: 4096
-sample_packing: true
+sample_packing: false
 eval_sample_packing: false
 pad_to_sequence_len: true
 
@@ -67,7 +77,7 @@ tf32: true
 gradient_checkpointing: true
 gradient_checkpointing_kwargs:
   use_reentrant: false
-flash_attention: true
+flash_attention: false
 
 logging_steps: 5
 evals_per_epoch: 1
@@ -84,7 +94,6 @@ wandb_watch:
 wandb_name:
 wandb_log_model:
 
-# RTX 5090 single GPU
 ddp: false
 deepspeed:
 fsdp:

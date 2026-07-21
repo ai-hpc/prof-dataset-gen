@@ -14,16 +14,16 @@ import json
 from pathlib import Path
 
 
-def convert_messages(messages: list[dict]) -> list[dict]:
+def convert_messages(messages: list[dict], *, keep_tool_role: bool = True) -> list[dict]:
+    """Normalize messages for Axolotl + Qwen3.5/Qwythos chat template.
+
+    Qwythos chat template natively supports role=tool. Keep it when possible.
+    """
     out: list[dict] = []
     for m in messages:
         role = m.get("role", "user")
         content = m.get("content") or ""
-        if role == "tool":
-            name = m.get("name", "tool")
-            content = f"<tool_response>\n{content}\n</tool_response>"
-            role = "user"
-        # Flatten multimodal content lists to text if present
+        name = m.get("name")
         if isinstance(content, list):
             parts = []
             for p in content:
@@ -32,7 +32,18 @@ def convert_messages(messages: list[dict]) -> list[dict]:
                 elif isinstance(p, str):
                     parts.append(p)
             content = "\n".join(parts)
-        out.append({"role": role, "content": str(content)})
+        content = str(content)
+        # Truncate huge tool dumps so packing doesn't explode / OOM tokenize
+        if role == "tool" and len(content) > 12000:
+            content = content[:12000] + "\n...[truncated]"
+        if role == "tool" and not keep_tool_role:
+            content = f"<tool_response>\n{content}\n</tool_response>"
+            role = "user"
+            name = None
+        row = {"role": role, "content": content}
+        if role == "tool" and name:
+            row["name"] = name
+        out.append(row)
     return out
 
 
@@ -43,6 +54,11 @@ def main() -> None:
     ap.add_argument("--min-quality", type=float, default=0.75)
     ap.add_argument("--local-train", default="", help="Optional local train.jsonl override")
     ap.add_argument("--local-eval", default="", help="Optional local eval.jsonl override")
+    ap.add_argument(
+        "--map-tool-to-user",
+        action="store_true",
+        help="Map tool→user with <tool_response> (default: keep tool role for Qwen template)",
+    )
     args = ap.parse_args()
 
     out_dir = Path(args.out_dir)
@@ -66,16 +82,17 @@ def main() -> None:
             return True
         return float(q) >= args.min_quality
 
+    keep_tool = not args.map_tool_to_user
+
     def emit(path: Path, data: list[dict]) -> int:
         n = 0
         with path.open("w", encoding="utf-8") as f:
             for r in data:
                 if not keep(r):
                     continue
-                msgs = convert_messages(r.get("messages") or [])
+                msgs = convert_messages(r.get("messages") or [], keep_tool_role=keep_tool)
                 if len(msgs) < 2:
                     continue
-                # Need at least one assistant turn
                 if not any(m["role"] == "assistant" for m in msgs):
                     continue
                 f.write(json.dumps({"messages": msgs}, ensure_ascii=False) + "\n")
@@ -89,6 +106,7 @@ def main() -> None:
         "min_quality": args.min_quality,
         "train_rows": n_train,
         "eval_rows": n_eval,
+        "keep_tool_role": keep_tool,
     }
     (out_dir / "sft_meta.json").write_text(json.dumps(meta, indent=2))
     print(json.dumps(meta, indent=2))
