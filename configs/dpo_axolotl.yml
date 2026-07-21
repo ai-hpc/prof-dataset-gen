@@ -1,0 +1,71 @@
+# DPO after SFT — Qwythos-9B nsys agent
+# Run prep_axolotl_dpo.py first. Prefer continuing from SFT adapter.
+
+base_model: empero-ai/Qwythos-9B-Claude-Mythos-5-1M
+model_type: AutoModelForCausalLM
+tokenizer_type: AutoTokenizer
+trust_remote_code: true
+
+# Load SFT LoRA as starting point (set path after SFT finishes)
+# adapter: lora
+# lora_model_dir: outputs/sft-qwythos-nsys
+
+rl: dpo
+rl_beta: 0.1
+
+load_in_4bit: true
+adapter: lora
+lora_r: 32
+lora_alpha: 64
+lora_dropout: 0.05
+lora_target_linear: true
+
+chat_template: tokenizer_default
+
+datasets:
+  - path: data/axolotl/dpo_pairs.jsonl
+    type: chat_template.default
+    field_messages: messages
+    field_chosen: chosen
+    field_rejected: rejected
+    message_property_mappings:
+      role: role
+      content: content
+    roles:
+      user:
+        - user
+      assistant:
+        - assistant
+      system:
+        - system
+
+dataset_prepared_path: data/axolotl/prepared_dpo
+val_set_size: 0.02
+
+sequence_len: 3072
+sample_packing: false
+pad_to_sequence_len: true
+
+micro_batch_size: 1
+gradient_accumulation_steps: 8
+num_epochs: 1
+optimizer: adamw_torch_fused
+lr_scheduler: cosine
+learning_rate: 0.000005
+warmup_ratio: 0.05
+
+bf16: auto
+tf32: true
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+flash_attention: true
+
+logging_steps: 5
+evals_per_epoch: 1
+saves_per_epoch: 2
+save_total_limit: 2
+
+output_dir: outputs/dpo-qwythos-nsys
+special_tokens:
+  pad_token: <|endoftext|>

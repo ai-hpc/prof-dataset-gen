@@ -141,6 +141,23 @@ cat output/checkpoint.json
 - [KernelBench](https://github.com/ScalingIntelligence/KernelBench) — 250 GPU kernel workloads
 - [nsys-ai](https://github.com/GindaChen/nsys-ai) — AI analysis for nsys profiles
 
+## Fine-tune Qwythos (Axolotl / RTX 5090)
+
+Full guide: **[docs/TRAINING.md](docs/TRAINING.md)**
+
+```bash
+# on GPU node
+bash scripts/run_sft_5090.sh
+# Axolotl QLoRA → outputs/sft-qwythos-nsys/
+# optional DPO: axolotl train configs/dpo_axolotl.yml
+```
+
+| Config | Purpose |
+|--------|---------|
+| `configs/sft_axolotl.yml` | QLoRA SFT on `empero-ai/Qwythos-9B-Claude-Mythos-5-1M` |
+| `configs/dpo_axolotl.yml` | DPO on accepted vs rejected pairs |
+| Dataset | [gittensor-model-hub/cuda-nsys-training](https://huggingface.co/datasets/gittensor-model-hub/cuda-nsys-training) |
+
 ## License
 
 MIT
