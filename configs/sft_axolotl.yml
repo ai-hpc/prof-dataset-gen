@@ -1,5 +1,6 @@
 # QLoRA SFT: Qwythos-9B on cuda-nsys-training (RTX 5090)
 # Docs: docs/TRAINING.md
+# Tuned after 16k OOM: seq 8192, no mid-train eval, smaller LoRA
 
 base_model: empero-ai/Qwythos-9B-Claude-Mythos-5-1M
 model_type: AutoModelForCausalLM
@@ -8,8 +9,8 @@ trust_remote_code: true
 
 load_in_4bit: true
 adapter: qlora
-lora_r: 64
-lora_alpha: 128
+lora_r: 32
+lora_alpha: 64
 lora_dropout: 0.05
 lora_target_linear: true
 
@@ -35,30 +36,11 @@ datasets:
       - assistant
     train_on_eos: turn
 
-test_datasets:
-  - path: data/axolotl/sft_eval.jsonl
-    type: chat_template
-    field_messages: messages
-    split: train
-    message_property_mappings:
-      role: role
-      content: content
-    roles:
-      system:
-        - system
-      user:
-        - user
-      assistant:
-        - assistant
-      tool:
-        - tool
-    roles_to_train:
-      - assistant
-
-dataset_prepared_path: data/axolotl/prepared_sft_v2
+# No test_datasets — initial eval OOM'd at long seq on 32GB
+dataset_prepared_path: data/axolotl/prepared_sft_v3
 val_set_size: 0.0
 
-sequence_len: 16384
+sequence_len: 8192
 sample_packing: false
 eval_sample_packing: false
 pad_to_sequence_len: false
@@ -80,11 +62,12 @@ gradient_checkpointing_kwargs:
 flash_attention: false
 
 logging_steps: 5
-evals_per_epoch: 1
+evals_per_epoch: 0
 saves_per_epoch: 2
 save_total_limit: 3
 
 output_dir: outputs/sft-qwythos-nsys
+
 special_tokens:
   pad_token: <|endoftext|>
 
