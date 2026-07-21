@@ -14,6 +14,22 @@ import json
 from pathlib import Path
 
 
+def cap_turns(messages: list[dict], max_msgs: int = 16) -> list[dict]:
+    """Keep system + first user + last N turns (tool/assistant heavy tails)."""
+    if len(messages) <= max_msgs:
+        return messages
+    head: list[dict] = []
+    rest = messages
+    if messages and messages[0]["role"] == "system":
+        head.append(messages[0])
+        rest = messages[1:]
+    if rest and rest[0]["role"] == "user":
+        head.append(rest[0])
+        rest = rest[1:]
+    keep = max_msgs - len(head)
+    return head + rest[-keep:]
+
+
 def convert_messages(messages: list[dict], *, keep_tool_role: bool = True) -> list[dict]:
     """Normalize messages for Axolotl + Qwen3.5/Qwythos chat template.
 
@@ -33,9 +49,15 @@ def convert_messages(messages: list[dict], *, keep_tool_role: bool = True) -> li
                     parts.append(p)
             content = "\n".join(parts)
         content = str(content)
-        # Truncate huge tool dumps so packing doesn't explode / OOM tokenize
-        if role == "tool" and len(content) > 12000:
-            content = content[:12000] + "\n...[truncated]"
+        # Truncate huge tool dumps — nsys traces blow past 4k–16k context
+        if role == "tool" and len(content) > 4000:
+            content = content[:4000] + "\n...[truncated]"
+        if role == "assistant" and len(content) > 8000:
+            content = content[:8000] + "\n...[truncated]"
+        if role == "user" and len(content) > 6000:
+            content = content[:6000] + "\n...[truncated]"
+        if role == "system" and len(content) > 3000:
+            content = content[:3000] + "\n...[truncated]"
         if role == "tool" and not keep_tool_role:
             content = f"<tool_response>\n{content}\n</tool_response>"
             role = "user"
@@ -91,6 +113,7 @@ def main() -> None:
                 if not keep(r):
                     continue
                 msgs = convert_messages(r.get("messages") or [], keep_tool_role=keep_tool)
+                msgs = cap_turns(msgs, max_msgs=16)
                 if len(msgs) < 2:
                     continue
                 if not any(m["role"] == "assistant" for m in msgs):
